@@ -28,7 +28,11 @@ class IRTransDeviceInfoMixin:
         return {
             "identifiers": {(DOMAIN, self.config_entry.entry_id)},
             "name": NAME,
-            "model": "IRTrans Ethernet IRDB (LAN firmware)",
+            "model": (
+                "IRTrans irserver (software daemon)"
+                if IRTransCon.is_irserver
+                else "IRTrans Ethernet IRDB (LAN firmware)"
+            ),
             "manufacturer": "IRTrans GmbH",
             "sw_version": IRTransCon.mycfg["firmware"],
             "configuration_url": "http://" + self.coordinator.api.data["host"],

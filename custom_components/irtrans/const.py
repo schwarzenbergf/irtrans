@@ -24,6 +24,11 @@ CONF_ENABLED = "enabled"
 CONF_HOST = "nnn.nnn.nnn.nnn"
 CONF_PORT = "21000"  # default IRTrans port
 GETVER = "Aver\n"  # Get firmware version from IRTrans
+# The irserver software daemon (Linux/Windows) has no "ver" command and answers
+# "Aver" with "RESULT ASCII Format Error". It is used with this command instead
+# to check that the server is there (it exists on both device and daemon).
+GETREMOTES0 = "Agetremotes 0\n"
+IRSERVER_FIRMWARE = "irserver (software daemon)"
 TIMEOUT = 40  # 10 is for slower systems too less
 REPLY_TIMEOUT = 5  # seconds to wait for IRTrans to answer a single request
 

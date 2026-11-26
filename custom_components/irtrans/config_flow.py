@@ -19,7 +19,16 @@ from homeassistant.helpers.selector import (  # pylint: disable=ungrouped-import
 # from homeassistant.components.sensor import (
 #      PLATFORM_SCHEMA,
 # )
-from .const import CONF_HOST, CONF_PORT, DEBUG, DOMAIN, GETVER, NAME, TIMEOUT
+from .const import (
+    CONF_HOST,
+    CONF_PORT,
+    DEBUG,
+    DOMAIN,
+    GETREMOTES0,
+    GETVER,
+    NAME,
+    TIMEOUT,
+)
 
 _LOGGER: logging.Logger = logging.getLogger(__package__)
 
@@ -94,6 +103,16 @@ class IRTransFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
             errors=self._errors,
         )
 
+    @staticmethod
+    async def _ask(reader, writer, msg: str) -> list[str]:
+        """Send one ASCII command and return its reply line split on blanks."""
+        writer.write(msg.encode())
+        await writer.drain()
+        if DEBUG:
+            _LOGGER.debug("IRTRansFlowHandler->%s has been sent", msg.strip())
+        line = await reader.readline()
+        return line.decode(errors="replace").split()
+
     async def check_irtrans(self, host, port):
         """Check availability of IRTrans device."""
         try:
@@ -107,27 +126,23 @@ class IRTransFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
                 await asyncio.sleep(1)
                 if DEBUG:
                     _LOGGER.debug("IRTRansFlowHandler->ASCI has been sent")
-                msg = GETVER + "\n"
-                writer.write(msg.encode())
-                if DEBUG:
-                    _LOGGER.debug("IRTRansFlowHandler->GETVER has been sent")
-                await writer.drain()
-                if DEBUG:
-                    _LOGGER.debug("IRTRansFlowHandler->Waiting vor answer on GETVER")
-                data = await reader.read(100)
-                writer.close()
-                data = data.decode()
-                if DEBUG:
-                    _LOGGER.debug(
-                        "async-step-user->IRTRans Firmware Version %s: ", data
-                    )
-                await writer.wait_closed()
-                data = data.split()
-                if DEBUG:
-                    _LOGGER.debug("IRTrans Version: %s :", data)
-                if data[1] == "VERSION":
-                    return True
-                return False
+                try:
+                    data = await self._ask(reader, writer, GETVER)
+                    if DEBUG:
+                        _LOGGER.debug("IRTrans Version: %s :", data)
+                    if len(data) > 1 and data[1] == "VERSION":
+                        return True
+                    if len(data) > 1 and "RESULT" in data[1]:
+                        # irserver daemon: it has no "ver" command, so check
+                        # that it answers a remote list request instead
+                        data = await self._ask(reader, writer, GETREMOTES0)
+                        if DEBUG:
+                            _LOGGER.debug("irserver remote list: %s :", data)
+                        return len(data) > 1 and data[1] == "REMOTELIST"
+                    return False
+                finally:
+                    writer.close()
+                    await writer.wait_closed()
         except TimeoutError as tout:
             _LOGGER.error(
                 "Timeout while waiting for IRTrans connection - %s : %s (%s)",
