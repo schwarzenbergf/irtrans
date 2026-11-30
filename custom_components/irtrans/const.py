@@ -33,6 +33,10 @@ GETVER = "Aver\n"  # Get firmware version from IRTrans
 GETREMOTES0 = "Agetremotes 0\n"
 IRSERVER_FIRMWARE = "irserver (software daemon)"
 TIMEOUT = 40  # 10 is for slower systems too less
+# Seconds to wait before each reconnect attempt, the last value is repeated
+RECONNECT_DELAYS = (1, 5, 15, 30, 60)
+# A connection that lasted this many seconds resets the delays above
+STABLE_CONNECTION = 60
 REPLY_TIMEOUT = 5  # seconds to wait for IRTrans to answer a single request
 
 # Defaults

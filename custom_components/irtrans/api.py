@@ -54,6 +54,7 @@ class IRTransCon(asyncio.Protocol):
         self.on_con_lost = on_con_lost
         self.coordinator = coordinator
         self.hass = HomeAssistant
+        self.transport: asyncio.Transport | None = None
         # coordinator should be the DataUpdateCoordinator instance which
         # holds a reference to the config entry as `entry`.
         self.entry_id = None
@@ -67,6 +68,7 @@ class IRTransCon(asyncio.Protocol):
 
     def connection_made(self, transport: asyncio.Transport):
         """Write to transport."""
+        self.transport = transport
         IRTransCon.trans_port = transport
         transport.write(self.msg.encode())
         if DEBUG:
@@ -96,12 +98,13 @@ class IRTransCon(asyncio.Protocol):
         Replies that don't match (e.g. late answers to an earlier request)
         are ignored instead of being mistaken for the answer to this one.
         """
-        if IRTransCon.trans_port is None:
-            _LOGGER.error("Not connected to IRTrans, cannot send %s", msg.strip())
-            return None
         if isinstance(expected, str):
             expected = (expected,)
         async with IRTransCon._request_lock:
+            # Checked here as the connection may be lost while waiting for the lock
+            if IRTransCon.trans_port is None:
+                _LOGGER.error("Not connected to IRTrans, cannot send %s", msg.strip())
+                return None
             future = asyncio.get_running_loop().create_future()
             IRTransCon._waiter = (expected, prefix, future)
             IRTransCon.recv_data = None
@@ -213,9 +216,29 @@ class IRTransCon(asyncio.Protocol):
         """Tell Connection lost."""
         if DEBUG:
             _LOGGER.debug("The server closed the connection %s", exc)
-        self.mycfg["irtrans"] = "disconnected"
-        IRTransCon.trans_port = None
         self.on_con_lost.set_result(True)
+        if IRTransCon.trans_port is not self.transport:
+            # Closed by drop_connection() or already replaced by a newer connection
+            return
+        IRTransCon.drop_connection()
+        self.coordinator.handle_connection_lost()
+
+    @staticmethod
+    def drop_connection() -> None:
+        """Close the current connection (if any) and end a waiting request.
+
+        trans_port is cleared before connection_lost() runs, which tells it
+        that the connection was closed on purpose.
+        """
+        transport = IRTransCon.trans_port
+        IRTransCon.trans_port = None
+        IRTransCon.mycfg["irtrans"] = "disconnected"
+        if transport is not None:
+            transport.close()
+        if IRTransCon._waiter is not None:
+            future = IRTransCon._waiter[2]
+            if not future.done():
+                future.set_result(None)
 
 
 class IRTransAPI:
@@ -234,10 +257,8 @@ class IRTransAPI:
         loop = asyncio.get_running_loop()
         on_con_lost = loop.create_future()
         _LOGGER.debug("Conneting to %s:%s", host, port)
-        (
-            IRTransCon.trans_port,
-            _,
-        ) = await loop.create_connection(
+        # connection_made() sets IRTransCon.trans_port
+        await loop.create_connection(
             lambda: IRTransCon(ASCII_MODE, on_con_lost, self.coordinator, self.hass),
             host,
             int(port),
