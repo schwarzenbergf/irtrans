@@ -20,6 +20,7 @@ from homeassistant.helpers.selector import (  # pylint: disable=ungrouped-import
 #      PLATFORM_SCHEMA,
 # )
 from .const import (
+    ASCII_MODE,
     CONF_HOST,
     CONF_PORT,
     DEBUG,
@@ -121,8 +122,7 @@ class IRTransFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
                     _LOGGER.debug("User Input: %s : %s", host, port)
 
                 reader, writer = await asyncio.open_connection(host, port)
-                msg = "ASCI"
-                writer.write(msg.encode())
+                writer.write(ASCII_MODE.encode())
                 await asyncio.sleep(1)
                 if DEBUG:
                     _LOGGER.debug("IRTRansFlowHandler->ASCI has been sent")

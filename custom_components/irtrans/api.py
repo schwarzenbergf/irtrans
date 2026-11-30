@@ -12,6 +12,7 @@ import homeassistant.helpers.entity_registry as er
 
 # from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from .const import (
+    ASCII_MODE,
     DEBUG,
     GETREMOTES0,
     GETVER,
@@ -237,7 +238,7 @@ class IRTransAPI:
             IRTransCon.trans_port,
             _,
         ) = await loop.create_connection(
-            lambda: IRTransCon(GETVER, on_con_lost, self.coordinator, self.hass),
+            lambda: IRTransCon(ASCII_MODE, on_con_lost, self.coordinator, self.hass),
             host,
             int(port),
         )

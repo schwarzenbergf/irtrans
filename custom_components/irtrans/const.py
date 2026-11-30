@@ -23,6 +23,9 @@ PLATFORMS = [SENSOR, INFRARED]
 CONF_ENABLED = "enabled"
 CONF_HOST = "nnn.nnn.nnn.nnn"
 CONF_PORT = "21000"  # default IRTrans port
+# Selects ASCII mode, sent once as the first 4 bytes of a connection (no newline).
+# irserver would otherwise put the first 4 bytes in front of a later command.
+ASCII_MODE = "ASCI"
 GETVER = "Aver\n"  # Get firmware version from IRTrans
 # The irserver software daemon (Linux/Windows) has no "ver" command and answers
 # "Aver" with "RESULT ASCII Format Error". It is used with this command instead
