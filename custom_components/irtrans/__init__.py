@@ -16,7 +16,7 @@ import homeassistant.helpers.entity_registry as er
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .api import IRTransAPI, IRTransCon
-from .const import DEBUG, DOMAIN, GETVER, PLATFORMS, STARTUP_MESSAGE, TIMEOUT
+from .const import DEBUG, DOMAIN, PLATFORMS, STARTUP_MESSAGE, TIMEOUT
 from .device_trigger import async_get_triggers
 
 # from asyncio import timeout
@@ -177,11 +177,11 @@ class IRTransDataUpdateCoordinator(DataUpdateCoordinator):
                         )
 
                 # Listener is already running, just get Version to see if still connected
+                # (irserver daemon has no version command, see api.keepalive)
                 if self.api_conn.trans_port is not None:
-                    self.api_conn.trans_port.write(GETVER.encode())
+                    await self.api.keepalive()
                     if DEBUG:
-                        _LOGGER.debug("Get Version msg sent (_async_update_data)")
-                    await asyncio.sleep(1)
+                        _LOGGER.debug("Keepalive sent (_async_update_data)")
                 return self.api_conn.mycfg
 
             # Note: asyncio.TimeoutError and aiohttp.ClientError are already

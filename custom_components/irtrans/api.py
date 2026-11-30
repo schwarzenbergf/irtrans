@@ -11,7 +11,15 @@ from typing import Any
 import homeassistant.helpers.entity_registry as er
 
 # from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
-from .const import DEBUG, GETVER, REPLY_TIMEOUT, SENSOR
+from .const import (
+    ASCII_MODE,
+    DEBUG,
+    GETREMOTES0,
+    GETVER,
+    IRSERVER_FIRMWARE,
+    REPLY_TIMEOUT,
+    SENSOR,
+)
 
 _LOGGER: logging.Logger = logging.getLogger(__package__)
 
@@ -29,8 +37,11 @@ class IRTransCon(asyncio.Protocol):
     recv_data = None
     trans_port: asyncio.Transport | None = None
     # The request currently waiting for an answer:
-    # (expected reply keyword, required prefix of the reply payload, future)
-    _waiter: tuple[str, str | None, asyncio.Future] | None = None
+    # (expected reply keywords, required prefix of the reply payload, future)
+    _waiter: tuple[tuple[str, ...], str | None, asyncio.Future] | None = None
+    # True when connected to the irserver software daemon instead of an
+    # IRTrans device with its own database (detected on connect)
+    is_irserver: bool = False
     # IRTrans answers one request at a time, so requests are serialized
     _request_lock = asyncio.Lock()
     # `entry_id` is specific to a config entry instance. Capture it from
@@ -77,16 +88,19 @@ class IRTransCon(asyncio.Protocol):
 
     @staticmethod
     async def request(
-        msg: str, expected: str, prefix: str | None = None
+        msg: str, expected: str | tuple[str, ...], prefix: str | None = None
     ) -> list | None:
         """Send msg and wait for the matching reply (None on timeout).
 
+        `expected` is one reply keyword or a tuple of accepted keywords.
         Replies that don't match (e.g. late answers to an earlier request)
         are ignored instead of being mistaken for the answer to this one.
         """
         if IRTransCon.trans_port is None:
             _LOGGER.error("Not connected to IRTrans, cannot send %s", msg.strip())
             return None
+        if isinstance(expected, str):
+            expected = (expected,)
         async with IRTransCon._request_lock:
             future = asyncio.get_running_loop().create_future()
             IRTransCon._waiter = (expected, prefix, future)
@@ -108,7 +122,7 @@ class IRTransCon(asyncio.Protocol):
             expected, prefix, future = waiter
             if (
                 not future.done()
-                and expected in data[1]
+                and any(keyword in data[1] for keyword in expected)
                 and (prefix is None or (len(data) > 2 and data[2].startswith(prefix)))
             ):
                 future.set_result(data)
@@ -144,6 +158,7 @@ class IRTransCon(asyncio.Protocol):
                 _LOGGER.debug(
                     "Version/Firmware %s/%s:", data, IRTransCon.mycfg["firmware"]
                 )
+            self._resolve_waiter(data)
         if data[1] in ("REMOTELIST", "COMMANDLIST") or "RESULT" in data[1]:
             # Response to Agetremotes / Agetcommands / IR send
             if DEBUG:
@@ -223,7 +238,7 @@ class IRTransAPI:
             IRTransCon.trans_port,
             _,
         ) = await loop.create_connection(
-            lambda: IRTransCon(GETVER, on_con_lost, self.coordinator, self.hass),
+            lambda: IRTransCon(ASCII_MODE, on_con_lost, self.coordinator, self.hass),
             host,
             int(port),
         )
@@ -334,10 +349,36 @@ class IRTransAPI:
         IRTransCon.mycfg["ircmd"] = rsp
         return rsp
 
+    async def detect_server(self) -> bool:
+        """Find out if we talk to an IRTrans device or the irserver daemon.
+
+        A device answers "Aver" with VERSION. The irserver daemon has no
+        "ver" command and answers with "RESULT ASCII Format Error".
+        Returns False if there is no answer at all.
+        """
+        data = await IRTransCon.request(GETVER, ("VERSION", "RESULT"))
+        if data is None:
+            return False
+        IRTransCon.is_irserver = data[1] != "VERSION"
+        if IRTransCon.is_irserver:
+            IRTransCon.mycfg["firmware"] = IRSERVER_FIRMWARE
+            _LOGGER.info("Connected to irserver daemon (no version command)")
+        return True
+
+    async def keepalive(self) -> None:
+        """Send a harmless request to check that the connection still works."""
+        if IRTransCon.is_irserver:
+            await IRTransCon.request(GETREMOTES0, "REMOTELIST", "0,")
+        else:
+            await IRTransCon.request(GETVER, "VERSION")
+
     # @classmethod
     async def api_irtrans(self) -> dict:
         """IRTrans API handler."""
         try:
+            if not await self.detect_server():
+                _LOGGER.error("No answer from IRTrans to version request")
+                return {}
             # REMOTELIST reply: offset,total,count,name,... (name at offset first)
             devices = {}
             remotes = await self.get_irtrans_info("Agetremotes ", "REMOTELIST", 0)
