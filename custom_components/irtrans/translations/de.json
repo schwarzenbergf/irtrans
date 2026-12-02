@@ -19,9 +19,7 @@
     },
     "device_automation": {
         "trigger_type": {
-            "remote_pressed": "Fernbedienung gedrückt",
-            "remote": "Fernbedienung",
-            "button": "Taste auf Fernbedienung"
+            "remote_pressed": "\"{subtype}\" gedrückt"
         }
     }
 }
