@@ -19,9 +19,7 @@
     },
     "device_automation": {
         "trigger_type": {
-            "remote_pressed": "Button pressed",
-            "remote": "Remote Unit",
-            "button": "Button on Remote"
+            "remote_pressed": "\"{subtype}\" pressed"
         }
     }
 }
