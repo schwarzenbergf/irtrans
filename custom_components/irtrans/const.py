@@ -4,7 +4,7 @@
 NAME = "IRTrans"
 DOMAIN = "irtrans"
 DOMAIN_DATA = f"{DOMAIN}_data"
-VERSION = "1.43"
+VERSION = "1.44"
 ATTRIBUTION = ""
 ISSUE_URL = "https://github.com/custom-components/irtrans/issues"
 DEBUG = True
