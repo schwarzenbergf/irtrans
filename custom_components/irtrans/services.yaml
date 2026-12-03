@@ -1,5 +1,5 @@
 send_irtrans_ir_command_denon:
-  name: Send IRTrans IR Command
+  name: Send IRTrans IR Command (denon)
   description: Send for "denon" Remote an IR command
   fields:
     ir_cmd:
@@ -69,7 +69,7 @@ send_irtrans_ir_command_denon:
           max: 65535
           mode: box
 send_irtrans_ir_command_dvbt2:
-  name: Send IRTrans IR Command
+  name: Send IRTrans IR Command (dvbt2)
   description: Send for "dvbt2" Remote an IR command
   fields:
     ir_cmd:
@@ -151,7 +151,7 @@ send_irtrans_ir_command_dvbt2:
           max: 65535
           mode: box
 send_irtrans_ir_command_htpc:
-  name: Send IRTrans IR Command
+  name: Send IRTrans IR Command (htpc)
   description: Send for "htpc" Remote an IR command
   fields:
     ir_cmd:
@@ -217,7 +217,7 @@ send_irtrans_ir_command_htpc:
           max: 65535
           mode: box
 send_irtrans_ir_command_lg75uh780v:
-  name: Send IRTrans IR Command
+  name: Send IRTrans IR Command (lg75uh780v)
   description: Send for "lg75uh780v" Remote an IR command
   fields:
     ir_cmd:
@@ -295,7 +295,7 @@ send_irtrans_ir_command_lg75uh780v:
           max: 65535
           mode: box
 send_irtrans_ir_command_lgsmarttv:
-  name: Send IRTrans IR Command
+  name: Send IRTrans IR Command (lgsmarttv)
   description: Send for "lgsmarttv" Remote an IR command
   fields:
     ir_cmd:
@@ -393,7 +393,7 @@ send_irtrans_ir_command_lgsmarttv:
           max: 65535
           mode: box
 send_irtrans_ir_command_teufel:
-  name: Send IRTrans IR Command
+  name: Send IRTrans IR Command (teufel)
   description: Send for "teufel" Remote an IR command
   fields:
     ir_cmd:

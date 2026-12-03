@@ -54,7 +54,7 @@ If you have any issues with this you need to open an issue here:
 """
 
 SERVICES_YAML = """send_irtrans_ir_command_&remote&:
-  name: Send IRTrans IR Command
+  name: Send IRTrans IR Command (&remote&)
   description: Send for "&remote&" Remote an IR command
   fields:
     ir_cmd:
