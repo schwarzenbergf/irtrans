@@ -41,7 +41,7 @@ For each Remote an action will be created with the following naming convention:
 
 send_irtrans_ir_command_*remote_name*
 
-where *remote_name* is the name of a (learned) IR Remote. You can try it in `Developer Tools` --> `Actions`: choose `Send IRTrans IR Command` for the Remote, pick the `IR Command` and press `Perform action`. `LED`, `BUS` and `MASK` are optional. The result is shown in the `last_response` attribute of the Sensor.
+where *remote_name* is the name of a (learned) IR Remote. You can try it in `Developer Tools` --> `Actions`: choose `Send IRTrans IR Command (remote_name)`, pick the `IR Command` and press `Perform action`. `LED`, `BUS` and `MASK` are optional. The result is shown in the `last_response` attribute of the Sensor.
 
 `Automations` can also be used to fire IR commands. Here is an example for an `Automation Action`:
 
