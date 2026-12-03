@@ -56,16 +56,7 @@ If you have any issues with this you need to open an issue here:
 SERVICES_YAML = """send_irtrans_ir_command_&remote&:
   name: Send IRTrans IR Command
   description: Send for "&remote&" Remote an IR command
-  target:
   fields:
-    remote:
-      name: Remote
-      description: "&remote&"
-      required: true
-      selector:
-        select:
-          options:
-            - "&remote&"
     ir_cmd:
       name: IR Command
       description: IR Command to send to "&remote&"
