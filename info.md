@@ -13,13 +13,13 @@ _Component to integrate with [irtrans](http://www.irtrans.de/en/shop/lan.php)._
 Platform | Description
 -- | --
 `irtrans` | Sensor - Show content from iRTrans LAN device
-`event`  | Event Triggers from (learned) Remotes
-`service` | Service call for each Remote to send IR commands
+`event`  | Device triggers and `irtrans_event` events for (learned) remote buttons
+`service` | Action for each Remote to send IR commands
 
 iRTrans appliances are devices which are able to send and receive (and to learn) IR (infrared) signals.
 For more details see [here](http://www.irtrans.de/en/shop/lan.php).
 This integration supports only so called `LAN` devices (which have an Ethernet or WiFi connection).
-It has been tested with a device with IR Database and works probaly just with such a device.
+It works with devices that have their own IR Database. Devices without one can be used through the iRTrans `irserver` software (Linux/Windows), see [Using irserver](https://github.com/schwarzenbergf/irtrans#using-irserver).
 Learning of IR signals is not (yet) supported.
 
 ## Installation

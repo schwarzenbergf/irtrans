@@ -13,8 +13,8 @@ _Component to integrate with [irtrans](http://www.irtrans.de/en/shop/lan.php)._
 Platform | Description
 -- | --
 `irtrans` | Sensor - Show content from iRTrans LAN device
-`event`  | Event Triggers from (learned) Remotes
-`service` | Service call for each Remote to send IR commands
+`event`  | Device triggers and `irtrans_event` events for (learned) remote buttons
+`service` | Action for each Remote to send IR commands
 
 ***
 
@@ -22,7 +22,7 @@ Platform | Description
 iRTrans appliances are devices which are able to send and receive (and to learn) IR (infrared) signals.
 For more details see [here](http://www.irtrans.de/en/shop/lan.php).
 This integration supports only so called `LAN` devices (which have an Ethernet or WiFi connection).
-It has been tested with a device with IR Database and works probaly just with such a device.
+It works with devices that have their own IR Database. Devices without one can be used through the iRTrans `irserver` software (Linux/Windows), see [Using irserver](#using-irserver).
 Learning of IR signals is not (yet) supported. There are good [applications](http://www.irtrans.de/en/download/) from iRTrans GmbH to do this.
 
 ## How it works
@@ -37,31 +37,23 @@ After successfully connected to an iRTrans device the configuration is read from
 
 **Sending IR commands**
 
-For each Remote a so called `entity_service` will be created with the following naming convention:
+For each Remote an action will be created with the following naming convention:
 
 send_irtrans_ir_command_*remote_name*
 
-where *remote_name* is the name of a (learned) IR Remote.
-This service can be used to fire IR commands. Here is an example how it looks in `Developer Tools`:
-
-![Developer Tools](/custom_components/irtrans/images/devtools_example.png)
+where *remote_name* is the name of a (learned) IR Remote. You can try it in `Developer Tools` --> `Actions`: choose `Send IRTrans IR Command` for the Remote, pick the `IR Command` and press `Perform action`. `LED`, `BUS` and `MASK` are optional. The result is shown in the `last_response` attribute of the Sensor.
 
 `Automations` can also be used to fire IR commands. Here is an example for an `Automation Action`:
 
 ```yaml
-description: "Fire IR command for vol+ of Remote lgsmarttv"
-mode: single
-trigger: []
-condition: []
-action:
-  - service: irtrans.send_irtrans_ir_command_lgsmarttv
+actions:
+  - action: irtrans.send_irtrans_ir_command_lgsmarttv
     data:
-      remote: lgsmarttv
       ir_cmd: vol+
-    target:
-      entity_id: sensor.irtrans_sensor
 ```
-There are many UI (lovelace) cards for Remote senders/receivers available. Here is one example, how to assign a `service-call` to a button of such a Remote card.
+No target and no `remote` are needed (since v1.45). Older automations which still contain `remote` and a target keep working.
+
+There are many UI (lovelace) cards for Remote senders/receivers available. Here is one example, how to assign an action to a button of such a Remote card.
 The [Generic Remote Control Card](https://github.com/dimagoltsman/generic-remote-control-card.git) allows individual configuration for each button of a Remote:
 
 ```yaml
@@ -72,29 +64,25 @@ buttons:
   power:
     call: irtrans.send_irtrans_ir_command_lgsmarttv
     data:
-      entity_id: sensor.irtrans_sensor
-      remote: lgsmarttv
       ir_cmd: onoff
 ```
 In this example the name of the card is `LG TV`, the button to use is `power`, the Remote name is `lgsmarttv` and the assigned command is `onoff`.
 
 **Listening to IR commands**
 
-The integration provides event support for IR commands which has been received by the iRTrans device.
-Only IR commands which are known (learned) by the iRTrans device will trigger an event.
-Here is an example off an `Automation Trigger` on an iRTrans event:
+Only IR commands which are known (learned) by the iRTrans device are recognised.
+
+The easiest way to react to a button is a device trigger (since v1.44): in the automation editor choose `Add trigger` --> `Device`, select the iRTrans device and pick the button from the list, e.g. `"lgsmarttv: vol+" pressed`. If you learn new buttons on the iRTrans device, reload the integration or restart Home Assistant to see them in the list.
+
+Every recognised button press also fires an `irtrans_event`, which can be used as a trigger as well:
 
 ```yaml
-description: "Trigger on button vol+ from Remote lgsmarttv"
-mode: single
-trigger:
-  - platform: event
+triggers:
+  - trigger: event
     event_type: irtrans_event
     event_data:
       remote: lgsmarttv
       button: vol+
-condition: []
-action: []
 ```
 
 ***
@@ -120,9 +108,16 @@ After installing iRTrans (and the required restart of HA), add iRTrans to HA via
 
 `Settings` --> `Devices & Services`.
 
-Just use `Add Integration` button and search for iRTrans. Fill in `Host Address` & `Port` (default 21000) of the iRTrans device and you are done.
+Just use `Add Integration` button and search for iRTrans. Fill in `Host Address` & `Port` (default 21000) of the iRTrans device (or of the computer running `irserver`) and you are done.
 
 ![Config](/custom_components/irtrans/images/config_ui.png)
+
+### Using irserver
+
+For iRTrans devices without IR Database the iRTrans `irserver` software (Linux/Windows) can store the remotes. Enter the address of the computer running `irserver` and its port (default 21000) instead of the device address. The integration detects `irserver` automatically and shows it as `IRTrans irserver (software daemon)`.
+
+- `irserver` has no version command, so its log shows a harmless `ASCII Format Error` for `ver` when Home Assistant connects.
+- If `irserver` doesn't recognise any button presses from your remotes, check whether `Always RAW Mode` is switched on for the device (in `irclient`: `Status` --> your device --> `IR Settings`, option 14). With RAW Mode on, `irserver` can't match the received signals to normally learned buttons. Switching it off solved this for one user, see [#196](https://github.com/schwarzenbergf/irtrans/issues/196) for the steps. Note the Wake-on-LAN warning there before saving device settings.
 
 <!---->
 
