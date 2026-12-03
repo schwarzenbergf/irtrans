@@ -281,6 +281,11 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     hass.data[DOMAIN].pop(entry.entry_id)
 
+    # Remove the "send IR command" actions, they are added again on setup
+    for service in list(hass.services.async_services_for_domain(DOMAIN)):
+        if service.startswith("send_irtrans_ir_command_"):
+            hass.services.async_remove(DOMAIN, service)
+
     if DEBUG:
         _LOGGER.debug("async_unload_entry->unloaded: %s ", unloaded)
         _LOGGER.debug("async_unload_entry->hass.data: %s ", hass.data[DOMAIN])

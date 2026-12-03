@@ -1,16 +1,7 @@
 send_irtrans_ir_command_denon:
   name: Send IRTrans IR Command
   description: Send for "denon" Remote an IR command
-  target:
   fields:
-    remote:
-      name: Remote
-      description: "denon"
-      required: true
-      selector:
-        select:
-          options:
-            - "denon"
     ir_cmd:
       name: IR Command
       description: IR Command to send to "denon"
@@ -80,16 +71,7 @@ send_irtrans_ir_command_denon:
 send_irtrans_ir_command_dvbt2:
   name: Send IRTrans IR Command
   description: Send for "dvbt2" Remote an IR command
-  target:
   fields:
-    remote:
-      name: Remote
-      description: "dvbt2"
-      required: true
-      selector:
-        select:
-          options:
-            - "dvbt2"
     ir_cmd:
       name: IR Command
       description: IR Command to send to "dvbt2"
@@ -171,16 +153,7 @@ send_irtrans_ir_command_dvbt2:
 send_irtrans_ir_command_htpc:
   name: Send IRTrans IR Command
   description: Send for "htpc" Remote an IR command
-  target:
   fields:
-    remote:
-      name: Remote
-      description: "htpc"
-      required: true
-      selector:
-        select:
-          options:
-            - "htpc"
     ir_cmd:
       name: IR Command
       description: IR Command to send to "htpc"
@@ -246,16 +219,7 @@ send_irtrans_ir_command_htpc:
 send_irtrans_ir_command_lg75uh780v:
   name: Send IRTrans IR Command
   description: Send for "lg75uh780v" Remote an IR command
-  target:
   fields:
-    remote:
-      name: Remote
-      description: "lg75uh780v"
-      required: true
-      selector:
-        select:
-          options:
-            - "lg75uh780v"
     ir_cmd:
       name: IR Command
       description: IR Command to send to "lg75uh780v"
@@ -333,16 +297,7 @@ send_irtrans_ir_command_lg75uh780v:
 send_irtrans_ir_command_lgsmarttv:
   name: Send IRTrans IR Command
   description: Send for "lgsmarttv" Remote an IR command
-  target:
   fields:
-    remote:
-      name: Remote
-      description: "lgsmarttv"
-      required: true
-      selector:
-        select:
-          options:
-            - "lgsmarttv"
     ir_cmd:
       name: IR Command
       description: IR Command to send to "lgsmarttv"
@@ -440,16 +395,7 @@ send_irtrans_ir_command_lgsmarttv:
 send_irtrans_ir_command_teufel:
   name: Send IRTrans IR Command
   description: Send for "teufel" Remote an IR command
-  target:
   fields:
-    remote:
-      name: Remote
-      description: "teufel"
-      required: true
-      selector:
-        select:
-          options:
-            - "teufel"
     ir_cmd:
       name: IR Command
       description: IR Command to send to "teufel"

@@ -4,9 +4,12 @@ import logging
 from pathlib import Path
 
 import aiofiles
+import voluptuous as vol
 
 from homeassistant.components.sensor import SensorEntity
-from homeassistant.helpers import entity_platform
+from homeassistant.core import HomeAssistant as HomeAssistantType, ServiceCall
+from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import config_validation as cv
 
 from .api import IRTransAPI, IRTransCon
 
@@ -22,6 +25,45 @@ _LOGGER: logging.Logger = logging.getLogger(__package__)
 
 PARALLEL_UPDATES = 0
 
+SEND_SERVICE_PREFIX = "send_irtrans_ir_command_"
+
+# "remote" and a target are no longer needed: each action knows its remote
+# from its name, and there is only one IRTrans connection. Both are still
+# accepted, so existing automations keep working.
+SEND_SCHEMA = vol.Schema(
+    {
+        vol.Optional("remote"): cv.string,
+        vol.Required("ir_cmd"): cv.string,
+        vol.Optional("led"): cv.string,
+        vol.Optional("bus"): cv.string,
+        vol.Optional("mask"): vol.Coerce(int),
+        **cv.ENTITY_SERVICE_FIELDS,
+    }
+)
+
+
+def _send_handler(hass: HomeAssistantType, entry_id: str, remote: str):
+    """Return the action handler that sends IR commands for one remote."""
+
+    async def _async_send(call: ServiceCall) -> None:
+        coordinator = hass.data.get(DOMAIN, {}).get(entry_id)
+        if coordinator is None:
+            raise HomeAssistantError("IRTrans is not loaded")
+        data = call.data
+        result = await coordinator.api.send_ir_remote_cmd(
+            data.get("remote", remote),
+            data["ir_cmd"],
+            data.get("led"),
+            data.get("bus"),
+            data.get("mask"),
+        )
+        if DEBUG:
+            _LOGGER.debug("IRTRANS IR COMMAND: %s: %s", dict(data), result)
+        # Show the result in the sensor's last_response attribute right away
+        coordinator.async_update_listeners()
+
+    return _async_send
+
 
 async def async_setup_entry(HomeAssistant, entry, async_add_devices):
     """Do setup sensor platform."""
@@ -29,8 +71,6 @@ async def async_setup_entry(HomeAssistant, entry, async_add_devices):
     coordinator = HomeAssistant.data[DOMAIN][entry.entry_id]
 
     async_add_devices([IRTransSensor(HomeAssistant, coordinator, entry)])
-
-    platform = entity_platform.async_get_current_platform()
 
     if DEBUG:
         _LOGGER.debug(
@@ -86,11 +126,11 @@ async def async_setup_entry(HomeAssistant, entry, async_add_devices):
             s_icons = s_icons + ",\n"
         await icons_file.write(s_icons)
 
-        # This will call Entity.send_irtrans_ir_cmd(remote:ir_cmd)
-        platform.async_register_entity_service(
-            name="send_irtrans_ir_command_" + remote,
-            func="send_irtrans_ir_cmd",
-            schema={"remote": str, "ir_cmd": str, "led": str, "bus": str, "mask": int},
+        HomeAssistant.services.async_register(
+            DOMAIN,
+            SEND_SERVICE_PREFIX + remote,
+            _send_handler(HomeAssistant, entry.entry_id, remote),
+            schema=SEND_SCHEMA,
         )
     await yaml_file.close()
     s_icons = "\n\t}\n}"
@@ -112,28 +152,6 @@ class IRTransSensor(IRTransEntity, SensorEntity):
         # self.coordinator = coordinator
         # self.entry = entry
         self.api = IRTransAPI(HomeAssistant, entry, coordinator)
-
-    # @classmethod
-    async def send_irtrans_ir_cmd(
-        self,
-        remote: str,
-        ir_cmd: str,
-        led: str | None = None,
-        bus: str | None = None,
-        mask: int | None = None,
-    ) -> None:
-        """Send IR Command to IRTrans (Service Call)."""
-        result = await self.api.send_ir_remote_cmd(remote, ir_cmd, led, bus, mask)
-        if DEBUG:
-            _LOGGER.debug(
-                "IRTRANS IR COMMAND: %s -> %s , %s, %s, %s: %s",
-                remote,
-                ir_cmd,
-                led,
-                bus,
-                mask,
-                result,
-            )
 
     async def async_update(self):
         """Retrieve latest state."""
