@@ -45,7 +45,13 @@ def _learned_buttons(hass: HomeAssistant, device_id: str) -> dict[str, list[str]
     device = dr.async_get(hass).async_get(device_id)
     if device is None:
         return {}
-    for entry_id in device.config_entries:
+    # Newer Home Assistant versions (2026.12+) have one config entry per device
+    # and deprecate config_entries. Older versions only have config_entries.
+    if hasattr(device, "config_entry_id"):
+        entry_ids = [device.config_entry_id]
+    else:
+        entry_ids = device.config_entries
+    for entry_id in entry_ids:
         coordinator = hass.data.get(DOMAIN, {}).get(entry_id)
         if coordinator is None or not coordinator.data:
             continue
