@@ -53,8 +53,6 @@ _LOGGER: logging.Logger = logging.getLogger(__package__)
 class IRTransFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
     """Config flow for IRTrans."""
 
-    CONNECTION_CLASS = config_entries.CONN_CLASS_LOCAL_POLL
-
     def __init__(self) -> None:
         """Initialize."""
         self._errors = {}
